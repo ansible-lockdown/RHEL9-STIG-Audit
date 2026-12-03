@@ -82,6 +82,19 @@ unchanged at 445, and no severity changed, so nothing moved between `cat_` direc
 - **The minimum syver version is now 0.16.0.** `AUDIT_BIN_MIN_VER` moves from `0.13.0` to `0.16.0`,
   so an older syver or any goss binary fails the version pre-check. A full run gives the same result
   for every test under syver 0.16.0 as under 0.13.0. The README requirement matches
+- **`run_audit.sh` reported no hostname on a host without the `hostname` command.** It read the
+  name with `hostname`, which minimal images such as UBI do not ship, so the run printed
+  `hostname: command not found` and `host_hostname` in the Benchmark MetaData block was `null`. It
+  now reads `uname -n`, which coreutils provides on every host and returns the same name. Test
+  results are unchanged
+- **RHEL-09-671015 passed every host.** Its `exec` held `":$6$"` in double quotes, so the shell
+  expanded `$6` and the filter removed every line. A host with a yescrypt password passed. The
+  filter is now the fixed string `':$6$'`, so an account whose hash is not SHA-512 fails the test
+- **RHEL-09-411015 failed compliant hosts.** It matched each interactive user with `grep $name
+  /etc/shadow`, which also matches longer names, so a compliant user `ad` failed on the system
+  account `adm`. It also tested a 60-day limit, while V2R10 requires 180 days, so a compliant
+  180-day account failed. It now compares the account name exactly with `awk` and fails any
+  interactive account over 180 days or with no limit set
 
 ## RHEL9 STIG v2.9.0 - 2026 October - Benchmark version string moved to the dotted form
 
