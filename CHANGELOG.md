@@ -96,6 +96,15 @@ unchanged at 445, and no severity changed, so nothing moved between `cat_` direc
   180-day account failed. It now compares the account name exactly with `awk` and fails any
   interactive account over 180 days or with no limit set
 
+- **RHEL-09-652055 failed on every host that forwards its logs.** The test grepped only for `@@`
+  and required the server and port inside literal brackets, `@@[10.10.10.10]:[9999]`, which is the
+  placeholder in DISA's fix text rather than a configuration rsyslog accepts, so a real legacy line
+  failed and a RainerScript `omfwd` action was never looked at. It now follows the check text: it
+  passes when an uncommented legacy `@@` line or a `type="omfwd"` action is present in
+  `/etc/rsyslog.conf` or `/etc/rsyslog.d/`. Under syver 0.16.0 on Rocky 9, the old test failed
+  all seven forwarding fixtures; the new one passes them and fails the five without TCP forwarding
+  (none, commented legacy line, commented action, UDP only, `@@` only in a comment)
+
 ## RHEL9 STIG v2.9.0 - 2026 October - Benchmark version string moved to the dotted form
 
 - **`run_audit.sh` now runs [syver](https://github.com/krameff/syver), replacing goss.** Syver is the
