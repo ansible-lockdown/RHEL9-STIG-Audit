@@ -105,6 +105,17 @@ unchanged at 445, and no severity changed, so nothing moved between `cat_` direc
   all seven forwarding fixtures; the new one passes them and fails the five without TCP forwarding
   (none, commented legacy line, commented action, UDP only, `@@` only in a comment)
 
+- **RHEL-09-653080 and RHEL-09-653085 looked at `/etc/audit/auditd.conf`, not the audit logs.**
+  Both tests passed on the owner and group of the configuration file, so a log group-owned by
+  another group or a log directory owned by another user was never found. They now read `log_file`
+  from `auditd.conf`, as the check text does, and test the group of that log (root or the
+  configured log group) and the owner of its directory. **RHEL-09-653090** passed when any one
+  file in `/var/log/audit` was 0600 or 0400, even beside a 0644 file, and failed a 0400
+  `audit.log`; it now fails when any file in the log directory has a mode above 0600. Under syver
+  0.16.0 on Rocky 9, the old tests missed four of the six findings in the fixture set and failed a
+  compliant 0400 log; the new ones fail all six and pass the four compliant layouts (0600, 0400, a
+  moved `log_file`, a commented `log_file` line)
+
 ## RHEL9 STIG v2.9.0 - 2026 October - Benchmark version string moved to the dotted form
 
 - **`run_audit.sh` now runs [syver](https://github.com/krameff/syver), replacing goss.** Syver is the
