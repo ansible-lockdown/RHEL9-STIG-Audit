@@ -151,6 +151,14 @@
   fail on any other value, and fail a repository section that does not set `gpgcheck`. Under syver
   0.16.0 on Rocky 9 the new tests were right on all 12 fixtures; the old ones were wrong on three
 
+- **RHEL-09-432015 passed when `timestamp_timeout` was set in more than one file.** The test
+  required the exact line `Defaults timestamp_timeout=0` somewhere, so the same line in
+  `/etc/sudoers` and in a `sudoers.d` file passed, which the check text calls a finding, while a
+  spaced `timestamp_timeout = 0` or a combined `Defaults env_reset,timestamp_timeout=0` failed. It
+  now reads every file the check text greps, ignores commented lines, and fails when the setting is
+  missing, set in more than one file, or set to a negative value. Under syver 0.16.0 on Rocky 9 the
+  new test was right on all eight fixtures; the old one was wrong on four
+
 ## Based on STIG V2R9 - 2026 benchmark_v2r9 cycle
 
 RHEL-09-211045 (addresses #38; thank you @mbc3): restored the `.conf`-only drop-in glob on this branch and rewrote the exec so grep's exit code no longer decides the verdict. The v2r8 variant of the #30 fix greps /etc/systemd/system.conf.d/* (all filenames, correct there because the v2r8 remediation drop-in carries no extension) and reached this branch through the latest -> benchmark_v2r9 merge, silently reverting the V2R9 `.conf` strictness. The check now greps /etc/systemd/system.conf plus system.conf.d/*.conf with `grep -hs ... || true`: -h stops grep prefixing filenames (which would break the ^-anchored stdout matchers), -s replaces the 2>/dev/null redirect so the useless cat could go, and `|| true` pins exit-status to 0 so a missing setting yields one stdout failure instead of an exit-status failure plus a matcher failure. Both matchers now tolerate optional whitespace around the key and the =, and the negative matcher was confirmed complete against systemd-system.conf(5) (the only non-none values are reboot-force, poweroff-force, reboot-immediate and poweroff-immediate). A suffixless drop-in is no longer accepted: systemd reads only *.conf files under system.conf.d/ (conf_files_list_dropins passes a ".conf" suffix), so such a file never takes effect, and the V2R9 remediation role writes 55-CtrlAltDel-BurstAction.conf.
