@@ -122,7 +122,14 @@
   `grep $name /etc/shadow`, which also matches longer names, so a compliant user `ad` failed on the
   system account `adm`. It now compares the account name exactly with `awk` and fails any
   interactive account over 60 days or with no limit set
-
+- **RHEL-09-652055 failed on every host that forwards its logs.** The test grepped only for `@@`
+  and required the server and port inside literal brackets, `@@[10.10.10.10]:[9999]`, which is the
+  placeholder in DISA's fix text rather than a configuration rsyslog accepts, so a real legacy line
+  failed and a RainerScript `omfwd` action was never looked at. It now follows the check text: it
+  passes when an uncommented legacy `@@` line or a `type="omfwd"` action is present in
+  `/etc/rsyslog.conf` or `/etc/rsyslog.d/`. Under syver 0.16.0 on Rocky 9, the old test failed
+  all seven forwarding fixtures; the new one passes them and fails the five without TCP forwarding
+  (none, commented legacy line, commented action, UDP only, `@@` only in a comment)
 
 ## Based on STIG V2R9 - 2026 benchmark_v2r9 cycle
 
