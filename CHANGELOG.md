@@ -126,6 +126,14 @@ unchanged at 445, and no severity changed, so nothing moved between `cat_` direc
   repository section that does not set `gpgcheck`. Under syver 0.16.0 on Rocky 9 the new tests were
   right on all 12 fixtures; the old ones were wrong on five
 
+- **RHEL-09-432015 passed when `timestamp_timeout` was set in more than one file.** The test
+  required the exact line `Defaults timestamp_timeout=0` somewhere, so the same line in
+  `/etc/sudoers` and in a `sudoers.d` file passed, which the check text calls a finding, while a
+  spaced `timestamp_timeout = 0` or a combined `Defaults env_reset,timestamp_timeout=0` failed. It
+  now reads every file the check text greps, ignores commented lines, and fails when the setting is
+  missing, set in more than one file, or set to any value other than `0`. Under syver 0.16.0 on
+  Rocky 9 the new test was right on all eight fixtures; the old one was wrong on three
+
 ## RHEL9 STIG v2.9.0 - 2026 October - Benchmark version string moved to the dotted form
 
 - **`run_audit.sh` now runs [syver](https://github.com/krameff/syver), replacing goss.** Syver is the
