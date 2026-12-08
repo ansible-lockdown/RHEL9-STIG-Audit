@@ -116,6 +116,16 @@ unchanged at 445, and no severity changed, so nothing moved between `cat_` direc
   compliant 0400 log; the new ones fail all six and pass the four compliant layouts (0600, 0400, a
   moved `log_file`, a commented `log_file` line)
 
+- **The GPG check tests read only unindented lines and missed repositories with no `gpgcheck`.**
+  RHEL-09-214015 and RHEL-09-214020 matched `gpgcheck` and `localpkg_gpgcheck` only at the start of a line and
+  only with the value `1`, so an indented `gpgcheck=0` above an enabled line passed, and `yes` or
+  `True`, which the check text accepts, failed. RHEL-09-214025 looked only at lines that set
+  `gpgcheck`, so a repository section with no `gpgcheck` line, or only a commented one, passed,
+  where the check text calls a missing option a finding. The tests now read every active line at
+  any indentation, accept `1`, `true` or `yes` in any case, fail on any disabled line, and fail a
+  repository section that does not set `gpgcheck`. Under syver 0.16.0 on Rocky 9 the new tests were
+  right on all 12 fixtures; the old ones were wrong on five
+
 ## RHEL9 STIG v2.9.0 - 2026 October - Benchmark version string moved to the dotted form
 
 - **`run_audit.sh` now runs [syver](https://github.com/krameff/syver), replacing goss.** Syver is the
