@@ -131,6 +131,17 @@
   all seven forwarding fixtures; the new one passes them and fails the five without TCP forwarding
   (none, commented legacy line, commented action, UDP only, `@@` only in a comment)
 
+- **RHEL-09-653080 and RHEL-09-653085 looked at `/etc/audit/auditd.conf`, not the audit logs.**
+  Both tests passed on the owner and group of the configuration file, so a log group-owned by
+  another group or a log directory owned by another user was never found. They now read `log_file`
+  from `auditd.conf`, as the check text does, and test the group of that log (root or the
+  configured log group) and the owner of its directory. **RHEL-09-653090** passed when any one
+  file in `/var/log/audit` was 0600 or 0400, even beside a 0644 file, and failed a 0400
+  `audit.log`; it now fails when any file in the log directory has a mode above 0600. Under syver
+  0.16.0 on Rocky 9, the old tests missed four of the six findings in the fixture set and failed a
+  compliant 0400 log; the new ones fail all six and pass the four compliant layouts (0600, 0400, a
+  moved `log_file`, a commented `log_file` line)
+
 ## Based on STIG V2R9 - 2026 benchmark_v2r9 cycle
 
 RHEL-09-211045 (addresses #38; thank you @mbc3): restored the `.conf`-only drop-in glob on this branch and rewrote the exec so grep's exit code no longer decides the verdict. The v2r8 variant of the #30 fix greps /etc/systemd/system.conf.d/* (all filenames, correct there because the v2r8 remediation drop-in carries no extension) and reached this branch through the latest -> benchmark_v2r9 merge, silently reverting the V2R9 `.conf` strictness. The check now greps /etc/systemd/system.conf plus system.conf.d/*.conf with `grep -hs ... || true`: -h stops grep prefixing filenames (which would break the ^-anchored stdout matchers), -s replaces the 2>/dev/null redirect so the useless cat could go, and `|| true` pins exit-status to 0 so a missing setting yields one stdout failure instead of an exit-status failure plus a matcher failure. Both matchers now tolerate optional whitespace around the key and the =, and the negative matcher was confirmed complete against systemd-system.conf(5) (the only non-none values are reboot-force, poweroff-force, reboot-immediate and poweroff-immediate). A suffixless drop-in is no longer accepted: systemd reads only *.conf files under system.conf.d/ (conf_files_list_dropins passes a ".conf" suffix), so such a file never takes effect, and the V2R9 remediation role writes 55-CtrlAltDel-BurstAction.conf.
