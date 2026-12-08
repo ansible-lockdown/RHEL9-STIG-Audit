@@ -134,6 +134,12 @@ unchanged at 445, and no severity changed, so nothing moved between `cat_` direc
   missing, set in more than one file, or set to any value other than `0`. Under syver 0.16.0 on
   Rocky 9 the new test was right on all eight fixtures; the old one was wrong on three
 
+- **RHEL-09-214035 accepted only `clean_requirements_on_remove=1`.** The test required the value `1`
+  at the start of a line, so the RHEL 9 default `clean_requirements_on_remove=True`, which the check
+  text shows and accepts, failed, as did `true` and `yes`. It now reads every active line at any
+  indentation and accepts `1`, `true` or `yes` in any case, as the check text does. Under syver
+  0.16.0 the new test was right on all eight fixtures; the old one was wrong on three
+
 ## RHEL9 STIG v2.9.0 - 2026 October - Benchmark version string moved to the dotted form
 
 - **`run_audit.sh` now runs [syver](https://github.com/krameff/syver), replacing goss.** Syver is the

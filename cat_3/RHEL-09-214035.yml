@@ -1,14 +1,14 @@
 ---
 
 {{ if .Vars.rhel_09_214035 }}
-file:
+command:
   dnf_clean_reqs:
     title: RHEL-09-214035 | RHEL 9 must remove all software components after updated versions have been installed.
-    path: /etc/dnf/dnf.conf
-    exists: true
-    contents:
-    - '/^clean_requirements_on_remove\s*=\s*1/'
-    - '!/^clean_requirements_on_remove\s*=\s*[^1]/'
+    exec: |
+      awk '/^[[:space:]]*clean_requirements_on_remove[[:space:]]*=/ { n++; v = $0; sub(/^[^=]*=/, "", v); gsub(/[[:space:]]/, "", v); v = tolower(v); if (v != "1" && v != "true" && v != "yes") bad++ } END { print ((n > 0 && bad == 0) ? "enabled" : "not enabled") }' /etc/dnf/dnf.conf
+    exit-status: 0
+    stdout:
+    - '/^enabled$/'
     meta:
       Cat: 3
       CCI:
