@@ -131,6 +131,34 @@
   all seven forwarding fixtures; the new one passes them and fails the five without TCP forwarding
   (none, commented legacy line, commented action, UDP only, `@@` only in a comment)
 
+- **RHEL-09-653080 and RHEL-09-653085 looked at `/etc/audit/auditd.conf`, not the audit logs.**
+  Both tests passed on the owner and group of the configuration file, so a log group-owned by
+  another group or a log directory owned by another user was never found. They now read `log_file`
+  from `auditd.conf`, as the check text does, and test the group of that log (root or the
+  configured log group) and the owner of its directory. **RHEL-09-653090** passed when any one
+  file in `/var/log/audit` was 0600 or 0400, even beside a 0644 file, and failed a 0400
+  `audit.log`; it now fails when any file in the log directory has a mode above 0600. Under syver
+  0.16.0 on Rocky 9, the old tests missed four of the six findings in the fixture set and failed a
+  compliant 0400 log; the new ones fail all six and pass the four compliant layouts (0600, 0400, a
+  moved `log_file`, a commented `log_file` line)
+
+- **The GPG check tests read only unindented lines and missed repositories with no `gpgcheck`.**
+  RHEL-09-214015 and RHEL-09-214020 matched `gpgcheck` and `localpkg_gpgcheck` only at the start
+  of a line, so an indented `gpgcheck=0` above an enabled line passed. RHEL-09-214025 looked only
+  at lines that set `gpgcheck`, so a repository section with no `gpgcheck` line, or only a
+  commented one, passed, where the check text calls a missing option a finding. The tests now read
+  every active line at any indentation, require the value `1` as this release's check text does,
+  fail on any other value, and fail a repository section that does not set `gpgcheck`. Under syver
+  0.16.0 on Rocky 9 the new tests were right on all 12 fixtures; the old ones were wrong on three
+
+- **RHEL-09-432015 passed when `timestamp_timeout` was set in more than one file.** The test
+  required the exact line `Defaults timestamp_timeout=0` somewhere, so the same line in
+  `/etc/sudoers` and in a `sudoers.d` file passed, which the check text calls a finding, while a
+  spaced `timestamp_timeout = 0` or a combined `Defaults env_reset,timestamp_timeout=0` failed. It
+  now reads every file the check text greps, ignores commented lines, and fails when the setting is
+  missing, set in more than one file, or set to a negative value. Under syver 0.16.0 on Rocky 9 the
+  new test was right on all eight fixtures; the old one was wrong on four
+
 ## Based on STIG V2R9 - 2026 benchmark_v2r9 cycle
 
 RHEL-09-211045 (addresses #38; thank you @mbc3): restored the `.conf`-only drop-in glob on this branch and rewrote the exec so grep's exit code no longer decides the verdict. The v2r8 variant of the #30 fix greps /etc/systemd/system.conf.d/* (all filenames, correct there because the v2r8 remediation drop-in carries no extension) and reached this branch through the latest -> benchmark_v2r9 merge, silently reverting the V2R9 `.conf` strictness. The check now greps /etc/systemd/system.conf plus system.conf.d/*.conf with `grep -hs ... || true`: -h stops grep prefixing filenames (which would break the ^-anchored stdout matchers), -s replaces the 2>/dev/null redirect so the useless cat could go, and `|| true` pins exit-status to 0 so a missing setting yields one stdout failure instead of an exit-status failure plus a matcher failure. Both matchers now tolerate optional whitespace around the key and the =, and the negative matcher was confirmed complete against systemd-system.conf(5) (the only non-none values are reboot-force, poweroff-force, reboot-immediate and poweroff-immediate). A suffixless drop-in is no longer accepted: systemd reads only *.conf files under system.conf.d/ (conf_files_list_dropins passes a ".conf" suffix), so such a file never takes effect, and the V2R9 remediation role writes 55-CtrlAltDel-BurstAction.conf.

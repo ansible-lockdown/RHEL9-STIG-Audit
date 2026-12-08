@@ -1,14 +1,14 @@
 ---
 
 {{ if .Vars.rhel_09_214015 }}
-file:
+command:
   gpg_checkdnf_conf:
     title: RHEL-09-214015 | RHEL 9 must check the GPG signature of software packages originating from external software repositories before installation.
-    exists: true
-    path: /etc/dnf/dnf.conf
-    contents:
-    - '/^gpgcheck\s*=\s*1/'
-    - '!/^gpgcheck\s*=\s*0/'
+    exec: |
+      awk '/^[[:space:]]*gpgcheck[[:space:]]*=/ { n++; v = $0; sub(/^[^=]*=/, "", v); gsub(/[[:space:]]/, "", v); v = tolower(v); if (v != "1") bad++ } END { print ((n > 0 && bad == 0) ? "gpgcheck enabled" : "gpgcheck not enabled") }' /etc/dnf/dnf.conf
+    exit-status: 0
+    stdout:
+    - '/^gpgcheck enabled$/'
     meta:
       Cat: 1
       CCI:
