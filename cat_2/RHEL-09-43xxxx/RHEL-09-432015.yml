@@ -4,15 +4,15 @@
 command:
   sudo_reauth:
     title: RHEL-09-432015 | RHEL 9 must require reauthentication when using the sudo command.
-    exec: grep -i 'timestamp_timeout' /etc/sudoers /etc/sudoers.d/*
-    exit-status:
-      or:
-      - 0
-      - 1
-      - 2
+    exec: |
+      grep -irH 'timestamp_timeout' /etc/sudoers /etc/sudoers.d/ | awk '
+        { f = $0; sub(/:.*/, "", f); files[f] = 1; line = substr($0, length(f) + 2) }
+        line ~ /^[[:space:]]*#/ { next }
+        { active++; v = line; sub(/.*timestamp_timeout[[:space:]]*=[[:space:]]*/, "", v); sub(/[^-0-9].*/, "", v); if (v != "0") print "bad value \"" v "\" in " f }
+        END { n = 0; for (x in files) n++; if (!active) print "timestamp_timeout not set"; if (n > 1) print "set in more than one file" }'
+    exit-status: 0
     stdout:
-    - '/^.*:Defaults timestamp_timeout=0/'
-    - '!/^.*:Defaults timestamp_timeout\s*=\s*-\d/'
+    - '!/^(bad value|timestamp_timeout not set|set in more than one file)/'
     meta:
       Cat: 2
       CCI:
