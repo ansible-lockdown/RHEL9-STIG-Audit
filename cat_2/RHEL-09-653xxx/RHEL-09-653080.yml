@@ -1,12 +1,13 @@
 ---
 
 {{ if .Vars.rhel_09_653080 }}
-file:
+command:
   audit_log_group:
     title: RHEL-09-653080 | RHEL 9 audit logs must be group-owned by root or by a restricted logging group to prevent unauthorized read access.
-    exists: true
-    group: {{ .Vars.rhel9stig_audit_conf.log_group }}
-    path: /etc/audit/auditd.conf
+    exec: f=$(awk -F'=' '/^[[:space:]]*log_file[[:space:]]*=/ {gsub(/[[:space:]]/, "", $2); print $2}' /etc/audit/auditd.conf); stat -c '%G' "${f:-/var/log/audit/audit.log}"
+    exit-status: 0
+    stdout:
+    - '/^(root|{{ .Vars.rhel9stig_audit_conf.log_group }})$/'
     meta:
       Cat: 2
       CCI:

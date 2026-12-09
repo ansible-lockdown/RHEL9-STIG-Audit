@@ -96,6 +96,50 @@ unchanged at 445, and no severity changed, so nothing moved between `cat_` direc
   180-day account failed. It now compares the account name exactly with `awk` and fails any
   interactive account over 180 days or with no limit set
 
+- **RHEL-09-652055 failed on every host that forwards its logs.** The test grepped only for `@@`
+  and required the server and port inside literal brackets, `@@[10.10.10.10]:[9999]`, which is the
+  placeholder in DISA's fix text rather than a configuration rsyslog accepts, so a real legacy line
+  failed and a RainerScript `omfwd` action was never looked at. It now follows the check text: it
+  passes when an uncommented legacy `@@` line or a `type="omfwd"` action is present in
+  `/etc/rsyslog.conf` or `/etc/rsyslog.d/`. Under syver 0.16.0 on Rocky 9, the old test failed
+  all seven forwarding fixtures; the new one passes them and fails the five without TCP forwarding
+  (none, commented legacy line, commented action, UDP only, `@@` only in a comment)
+
+- **RHEL-09-653080 and RHEL-09-653085 looked at `/etc/audit/auditd.conf`, not the audit logs.**
+  Both tests passed on the owner and group of the configuration file, so a log group-owned by
+  another group or a log directory owned by another user was never found. They now read `log_file`
+  from `auditd.conf`, as the check text does, and test the group of that log (root or the
+  configured log group) and the owner of its directory. **RHEL-09-653090** passed when any one
+  file in `/var/log/audit` was 0600 or 0400, even beside a 0644 file, and failed a 0400
+  `audit.log`; it now fails when any file in the log directory has a mode above 0600. Under syver
+  0.16.0 on Rocky 9, the old tests missed four of the six findings in the fixture set and failed a
+  compliant 0400 log; the new ones fail all six and pass the four compliant layouts (0600, 0400, a
+  moved `log_file`, a commented `log_file` line)
+
+- **The GPG check tests read only unindented lines and missed repositories with no `gpgcheck`.**
+  RHEL-09-214015 and RHEL-09-214020 matched `gpgcheck` and `localpkg_gpgcheck` only at the start of a line and
+  only with the value `1`, so an indented `gpgcheck=0` above an enabled line passed, and `yes` or
+  `True`, which the check text accepts, failed. RHEL-09-214025 looked only at lines that set
+  `gpgcheck`, so a repository section with no `gpgcheck` line, or only a commented one, passed,
+  where the check text calls a missing option a finding. The tests now read every active line at
+  any indentation, accept `1`, `true` or `yes` in any case, fail on any disabled line, and fail a
+  repository section that does not set `gpgcheck`. Under syver 0.16.0 on Rocky 9 the new tests were
+  right on all 12 fixtures; the old ones were wrong on five
+
+- **RHEL-09-432015 passed when `timestamp_timeout` was set in more than one file.** The test
+  required the exact line `Defaults timestamp_timeout=0` somewhere, so the same line in
+  `/etc/sudoers` and in a `sudoers.d` file passed, which the check text calls a finding, while a
+  spaced `timestamp_timeout = 0` or a combined `Defaults env_reset,timestamp_timeout=0` failed. It
+  now reads every file the check text greps, ignores commented lines, and fails when the setting is
+  missing, set in more than one file, or set to any value other than `0`. Under syver 0.16.0 on
+  Rocky 9 the new test was right on all eight fixtures; the old one was wrong on three
+
+- **RHEL-09-214035 accepted only `clean_requirements_on_remove=1`.** The test required the value `1`
+  at the start of a line, so the RHEL 9 default `clean_requirements_on_remove=True`, which the check
+  text shows and accepts, failed, as did `true` and `yes`. It now reads every active line at any
+  indentation and accepts `1`, `true` or `yes` in any case, as the check text does. Under syver
+  0.16.0 the new test was right on all eight fixtures; the old one was wrong on three
+
 ## RHEL9 STIG v2.9.0 - 2026 October - Benchmark version string moved to the dotted form
 
 - **`run_audit.sh` now runs [syver](https://github.com/krameff/syver), replacing goss.** Syver is the

@@ -1,12 +1,13 @@
 ---
 
 {{ if .Vars.rhel_09_653085 }}
-file:
+command:
   audit_log_owner:
     title: RHEL-09-653085 | RHEL 9 audit log directory must be owned by root to prevent unauthorized read access.
-    exists: true
-    owner: root
-    path: /etc/audit/auditd.conf
+    exec: f=$(awk -F'=' '/^[[:space:]]*log_file[[:space:]]*=/ {gsub(/[[:space:]]/, "", $2); print $2}' /etc/audit/auditd.conf); stat -c '%U' "$(dirname "${f:-/var/log/audit/audit.log}")"
+    exit-status: 0
+    stdout:
+    - '/^root$/'
     meta:
       Cat: 2
       CCI:
