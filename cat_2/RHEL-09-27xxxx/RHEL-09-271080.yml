@@ -1,7 +1,7 @@
 ---
 
 {{ if .Vars.rhel_09_271080 }}
-file:
+command:
   gui_screensaver_activate_lock:
     title: RHEL-09-271080 | RHEL 9 must prevent a user from overriding the session lock-delay setting for the graphical user interface.
     exec: gsettings writable org.gnome.desktop.screensaver lock-delay

@@ -2,14 +2,18 @@
 
 {{ if .Vars.rhel_09_611165 }}
   {{ if .Vars.rhel9stig_smartcard_reader }}
-file:
+command:
   card_reader_sssd:
     title: RHEL-09-611165 | RHEL 9 must enable certificate based smart card authentication.
-    exists: true
-    path: /etc/sssd/sssd.conf
-    contents:
-    - '/^(?i)pam_cert_auth\s*=\s*True/'
-    - '!/^(?i)pam_cert_auth\s*=\s*false/'
+    exec: grep -irs pam_cert_auth /etc/sssd/sssd.conf /etc/sssd/conf.d/
+    exit-status:
+      or:
+      - 0
+      - 1
+      - 2
+    stdout:
+    - '/(?i)^[^:]+:\s*pam_cert_auth\s*=\s*true\s*$/'
+    - '!/(?i)^[^:]+:\s*pam_cert_auth\s*=\s*false/'
     meta:
       Cat: 2
       CCI:

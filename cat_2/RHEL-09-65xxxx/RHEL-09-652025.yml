@@ -5,14 +5,14 @@
 command:
   rsyslog_not_accept_incoming:
     title: RHEL-09-652025 | RHEL 9 must be configured so that the rsyslog daemon does not accept log messages from other servers unless the server is being used for log aggregation.
-    exec: grep -E 'InputTCPServerRun | UDPServerRun | RELPServerRun | imtcp | imudp | imrelp' /etc/rsyslog.conf /etc/rsyslog.d/*
+    exec: grep -HEs '^[[:space:]]*([^#[:space:]].*)?(InputTCPServerRun|UDPServerRun|RELPServerRun|imtcp|imudp|imrelp)' /etc/rsyslog.conf /etc/rsyslog.d/*
     exit-status:
       or:
       - 0
       - 1
       - 2
     stdout:
-    - '!/^#.*/'
+    - '!/./'
     meta:
       Cat: 2
       CCI:

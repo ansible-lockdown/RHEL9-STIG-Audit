@@ -164,6 +164,111 @@
   active line at any indentation and requires `true` in any case. Under syver 0.16.0 the new test
   was right on all eight fixtures; the old one was wrong on two
 
+- **RHEL-09-611080, RHEL-09-411100 and RHEL-09-411110 could not catch what they test for.**
+  RHEL-09-611080 could never fail: its awk program broke in the shell and printed nothing. It now
+  runs the check text's awk command and fails any account with a UID from `UID_MIN` to `UID_MAX`
+  whose minimum password age is below 1. RHEL-09-411100 let a UID 0 account whose name contains the
+  word root, such as `extra-root`, pass; it now compares the name exactly. RHEL-09-411110 missed
+  duplicate GIDs that were not next to each other in `/etc/group`; it now sorts before looking for
+  duplicates
+
+- **RHEL-09-411010 passed `PASS_MAX_DAYS 99999`, and RHEL-09-411050 failed `INACTIVE=0`.**
+  RHEL-09-411010's pattern had no end anchor. It now reads the last active `PASS_MAX_DAYS` and
+  passes any value from 1 to 60. RHEL-09-411050 now fails only a missing, negative or non-numeric
+  `INACTIVE` or one above 35, so a stricter `0`, which the check text allows, passes
+
+- **RHEL-09-611135 read `crypt_style` from any section of `/etc/libuser.conf`.** It passed when
+  `[defaults]` set md5 and another section set sha512. It now requires every active `crypt_style` in
+  `[defaults]` to be sha512; this release's check text has no not-applicable case, so a host without
+  libuser still fails
+
+- **RHEL-09-611165 and RHEL-09-432025 did not read every file and form the check text reads.**
+  RHEL-09-611165 read only `/etc/sssd/sssd.conf`; it now also greps `/etc/sssd/conf.d/`, needs an
+  active `pam_cert_auth = True` and fails an active `False`. RHEL-09-432025 caught only a bare
+  `Defaults !authenticate`; it now fails any uncommented `!authenticate` in `/etc/sudoers` or
+  `/etc/sudoers.d/`, including combined lines such as `Defaults env_reset, !authenticate` and scoped
+  ones such as `Defaults:root !authenticate`
+
+- **The password quality tests failed compliant stricter values and ignored drop-in files.**
+  RHEL-09-611065, RHEL-09-611070, RHEL-09-611090, RHEL-09-611100, RHEL-09-611105, RHEL-09-611110,
+  RHEL-09-611115, RHEL-09-611120, RHEL-09-611125 and RHEL-09-611130 read only
+  `/etc/security/pwquality.conf` with fixed-number patterns, so `ucredit = -2`, `difok = 10`,
+  `minlen = 17` or `dictcheck = 2` failed, as did any setting kept in `pwquality.conf.d`.
+  RHEL-09-611110 passed `ucredit = -1` followed by `ucredit = 1`, and RHEL-09-611125 passed the
+  non-compliant `maxrepeat = 4`. Each test now reads `pwquality.conf.d/*.conf` and then
+  `pwquality.conf` in the order libpwquality does, takes the value that wins, and checks it against
+  the check text's threshold. A missing, commented, non-integer or out-of-range value fails
+
+- **The SSH cipher and MAC tests passed the DEFAULT crypto policy.** RHEL-09-255064, RHEL-09-255065,
+  RHEL-09-255070 and RHEL-09-255075 only checked that each approved algorithm appeared on the
+  `Ciphers` or `MACs` line, so extra algorithms such as `chacha20-poly1305@openssh.com` or
+  `hmac-sha1` passed, while a compliant shorter list such as FIPS:OSPP failed. Each test now reads
+  every active `Ciphers` or `MACs` line in the back-end file the check text names and passes only
+  when the line exists and lists approved algorithms only, so the DEFAULT policy fails and the FIPS
+  policy passes
+
+- **RHEL-09-232040 checked a fixed list of cron paths for mode 644.** It now runs the check text's
+  `rpm --verify cronie crontabs` filter and fails on any owner, group or mode change from the
+  package defaults, for example `/etc/sysconfig/crond` at 666
+
+- **RHEL-09-232215 checked only the four top library directories.** It now finds every directory
+  under `/lib`, `/lib64`, `/usr/lib` and `/usr/lib64` that is not group-owned by root or a system
+  group, as the check text's `find` does, so a subdirectory owned by a user group fails
+
+- **RHEL-09-653110 passed when any one audit file was 400 or 600.** It now fails when any of the
+  files this release's check text names, every file in `/etc/audit/rules.d/`,
+  `/etc/audit/audit.rules` and `/etc/audit/auditd.conf`, is more permissive than 0600, so a 640
+  `audit.rules` fails
+
+- **RHEL-09-213110 read `dmesg`.** It failed on any host where `dmesg` could not be read or its
+  buffer had rotated, and it never read the kernel command line. It now runs the check text's two
+  commands: the `/proc/cpuinfo` `nx` flag check and the `grubby` check for `noexec` on the kernel
+  command line
+
+- **RHEL-09-651015 passed a broken AIDE schedule.** It asserted a crontab line inside
+  `/etc/cron.daily/aide`, a file run-parts runs as a script, never as a crontab. It now passes on an
+  executable script that runs aide in a cron run-parts directory, or on a scheduled aide entry in
+  `/etc/crontab`, `/etc/cron.d` or root's crontab, and fails when `/usr/sbin/aide` is not installed
+
+- **RHEL-09-231095 passed on any mount point ending in `boot`.** It now reads only the `/boot` mount
+  line, with the check text's `grep '\s/boot\s'`, and needs `nodev` as a whole option
+
+- **RHEL-09-271040 could never pass.** Its pattern used a lookahead syver cannot parse, so a
+  compliant `/etc/gdm/custom.conf` failed. It now reads the `AutomaticLoginEnable` lines and passes
+  only when every active one is `false`
+
+- **RHEL-09-171011 could never pass, and its key dropped another test.** It expected a
+  `banner-message-text=` prefix that `gsettings get` never prints, and its resource key,
+  `dnf_check_updates`, duplicated the one in RHEL-09-211015, so one of the two tests was overwritten
+  whenever GUI tests were on. It now matches the banner text in the `gsettings` output under its own
+  key
+
+- **RHEL-09-271080 and RHEL-09-271085 stopped the whole audit from loading when GUI tests were on.**
+  RHEL-09-271080 declared a command as a `file` resource, and RHEL-09-271085 put its lock-file check
+  under `command`, so with `rhel9stig_gui: true` syver rejected the files and no test ran. Each
+  resource now has the right type; with GUI tests on, both tests fail without the dconf locks and
+  pass with them
+
+- **RHEL-09-652025 could not fail.** Its grep alternation had spaces around each keyword, and its
+  comment filter never matched `grep` output, which starts with the file name. It now lists active
+  lines in `/etc/rsyslog.conf` and `/etc/rsyslog.d/` that load or start a TCP, UDP or RELP listener
+  and fails if any exist
+
+- **RHEL-09-652060 rejected the stock cron logging line.** It read only `/etc/rsyslog.conf` and only
+  the legacy form, so the RHEL 9 default `cron.* action(type="omfile" file="/var/log/cron")` and a
+  line placed in `/etc/rsyslog.d/` failed, while `/var/log/cron.log` passed. It now reads
+  `/etc/rsyslog.conf` and `/etc/rsyslog.d/*.conf` and accepts either form logging cron to
+  `/var/log/cron`, or an all-facilities rule, as this release's check text allows
+
+- **RHEL-09-252050 failed when postfix was not installed and accepted extra entries.** Its
+  not-applicable message said "postgres", so a host without postfix failed, and a substring match
+  passed `permit_mynetworks,reject_unauth_destination`. It is now not applicable without the postfix
+  package, and passes only when `smtpd_client_restrictions` holds no entries other than
+  `permit_mynetworks` and `reject` and includes `reject`
+
+- **`rhel9stig_aide_cron_file`, `rhel9stig_aide_cron` and `rhel9stig_postfix_client_conf` are
+  removed.** No test reads them now that RHEL-09-651015 and RHEL-09-252050 follow the check text
+
 ## Based on STIG V2R9 - 2026 benchmark_v2r9 cycle
 
 RHEL-09-211045 (addresses #38; thank you @mbc3): restored the `.conf`-only drop-in glob on this branch and rewrote the exec so grep's exit code no longer decides the verdict. The v2r8 variant of the #30 fix greps /etc/systemd/system.conf.d/* (all filenames, correct there because the v2r8 remediation drop-in carries no extension) and reached this branch through the latest -> benchmark_v2r9 merge, silently reverting the V2R9 `.conf` strictness. The check now greps /etc/systemd/system.conf plus system.conf.d/*.conf with `grep -hs ... || true`: -h stops grep prefixing filenames (which would break the ^-anchored stdout matchers), -s replaces the 2>/dev/null redirect so the useless cat could go, and `|| true` pins exit-status to 0 so a missing setting yields one stdout failure instead of an exit-status failure plus a matcher failure. Both matchers now tolerate optional whitespace around the key and the =, and the negative matcher was confirmed complete against systemd-system.conf(5) (the only non-none values are reboot-force, poweroff-force, reboot-immediate and poweroff-immediate). A suffixless drop-in is no longer accepted: systemd reads only *.conf files under system.conf.d/ (conf_files_list_dropins passes a ".conf" suffix), so such a file never takes effect, and the V2R9 remediation role writes 55-CtrlAltDel-BurstAction.conf.

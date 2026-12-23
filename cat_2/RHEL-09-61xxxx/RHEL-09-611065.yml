@@ -1,14 +1,14 @@
 ---
 
 {{ if .Vars.rhel_09_611065 }}
-file:
+command:
   pwquality_lcredit:
     title: RHEL-09-611065 | RHEL 9 must enforce password complexity by requiring that at least one lowercase character be used.
-    exists: true
-    path: /etc/security/pwquality.conf
-    contents:
-    - '/^lcredit\s*=\s*-1/'
-    - '!/^lcredit\s*=\s*\d/'
+    exec: |
+      cat /etc/security/pwquality.conf.d/*.conf /etc/security/pwquality.conf 2>/dev/null | awk '{ sub(/#.*/, ""); sub(/^[[:space:]]+/, ""); k = $0; sub(/[[:space:]=].*/, "", k) } tolower(k) == "lcredit" { v = $0; sub(/^[^[:space:]=]+[[:space:]]*=?[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v); n++ } END { if (n == 0) print "lcredit missing"; else if (v ~ /^[-+]?[0-9]+$/ && v + 0 < 0) print "lcredit compliant"; else print "lcredit not compliant: " v }'
+    exit-status: 0
+    stdout:
+    - '/^lcredit compliant$/'
     meta:
       Cat: 2
       CCI:

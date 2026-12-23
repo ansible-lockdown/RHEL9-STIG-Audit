@@ -1,14 +1,14 @@
 ---
 
 {{ if .Vars.rhel_09_611120 }}
-file:
+command:
   pwquality_maxclassrepeat:
     title: RHEL-09-611120 | RHEL 9 must require the maximum number of repeating characters of the same character class be limited to four when passwords are changed.
-    exists: true
-    path: /etc/security/pwquality.conf
-    contents:
-    - '/^maxclassrepeat\s*=\s*[1-4]$/'
-    - '!/^maxclassrepeat\s*=\s*(0|[5-9])\d*/'
+    exec: |
+      cat /etc/security/pwquality.conf.d/*.conf /etc/security/pwquality.conf 2>/dev/null | awk '{ sub(/#.*/, ""); sub(/^[[:space:]]+/, ""); k = $0; sub(/[[:space:]=].*/, "", k) } tolower(k) == "maxclassrepeat" { v = $0; sub(/^[^[:space:]=]+[[:space:]]*=?[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v); n++ } END { if (n == 0) print "maxclassrepeat missing"; else if (v ~ /^[-+]?[0-9]+$/ && v + 0 >= 1 && v + 0 <= 4) print "maxclassrepeat compliant"; else print "maxclassrepeat not compliant: " v }'
+    exit-status: 0
+    stdout:
+    - '/^maxclassrepeat compliant$/'
     meta:
       Cat: 2
       CCI:

@@ -1,14 +1,14 @@
 ---
 
 {{ if .Vars.rhel_09_611130 }}
-file:
+command:
   pwquality_minclass:
     title: RHEL-09-611130 | RHEL 9 must require the change of at least four character classes when passwords are changed.
-    exists: true
-    path: /etc/security/pwquality.conf
-    contents:
-    - '/^minclass\s*=\s*[4-9]/'
-    - '!/^minclass\s*=\s*(0|[1-3])/'
+    exec: |
+      cat /etc/security/pwquality.conf.d/*.conf /etc/security/pwquality.conf 2>/dev/null | awk '{ sub(/#.*/, ""); sub(/^[[:space:]]+/, ""); k = $0; sub(/[[:space:]=].*/, "", k) } tolower(k) == "minclass" { v = $0; sub(/^[^[:space:]=]+[[:space:]]*=?[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v); n++ } END { if (n == 0) print "minclass missing"; else if (v ~ /^[-+]?[0-9]+$/ && v + 0 >= 4) print "minclass compliant"; else print "minclass not compliant: " v }'
+    exit-status: 0
+    stdout:
+    - '/^minclass compliant$/'
     meta:
       Cat: 2
       CCI:
