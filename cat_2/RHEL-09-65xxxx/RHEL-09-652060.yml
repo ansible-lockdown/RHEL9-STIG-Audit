@@ -1,13 +1,13 @@
 ---
 
 {{ if .Vars.rhel_09_652060 }}
-file:
+command:
   rsyslog_cron_logging:
     title: RHEL-09-652060 | RHEL 9 must use cron logging.
-    path: /etc/rsyslog.conf
-    exists: true
-    contents:
-    - '/^cron\.\*\s+/var/log/cron/'
+    exec: grep -hEs '^[[:space:]]*(([^#[:space:]]*;)?(cron|\*)\.\*(;[^[:space:]]*)?[[:space:]]+(-?/var/log/cron([[:space:];]|$)|action\(.*file="/var/log/cron")|\*\.\*[[:space:]]+[^[:space:]])' /etc/rsyslog.conf /etc/rsyslog.d/*.conf | grep -qv 'cron\.none' && echo cron_logging_configured || echo cron_logging_missing
+    exit-status: 0
+    stdout:
+    - 'cron_logging_configured'
     meta:
       Cat: 2
       CCI:

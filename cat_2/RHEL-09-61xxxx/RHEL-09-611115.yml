@@ -1,14 +1,14 @@
 ---
 
 {{ if .Vars.rhel_09_611115 }}
-file:
+command:
   pwquality_difok:
     title: RHEL-09-611115 | RHEL 9 must require the change of at least eight characters when passwords are changed.
-    exists: true
-    path: /etc/security/pwquality.conf
-    contents:
-    - '/^difok\s*=\s*([8-9]|[1-3][0-9])/'
-    - '!/^difok\s*=\s*[0-7]/'
+    exec: |
+      cat /etc/security/pwquality.conf.d/*.conf /etc/security/pwquality.conf 2>/dev/null | awk '{ sub(/#.*/, ""); sub(/^[[:space:]]+/, ""); k = $0; sub(/[[:space:]=].*/, "", k) } tolower(k) == "difok" { v = $0; sub(/^[^[:space:]=]+[[:space:]]*=?[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v); n++ } END { if (n == 0) print "difok missing"; else if (v ~ /^[-+]?[0-9]+$/ && v + 0 >= 8) print "difok compliant"; else print "difok not compliant: " v }'
+    exit-status: 0
+    stdout:
+    - '/^difok compliant$/'
     meta:
       Cat: 2
       CCI:

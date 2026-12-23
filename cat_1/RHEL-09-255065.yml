@@ -1,15 +1,14 @@
 ---
 
 {{ if .Vars.rhel_09_255065 }}
-file:
+command:
   ssh_config_ciphers_server:
     title: RHEL-09-255065 | The RHEL 9 SSH server must be configured to use only DOD-approved encryption ciphers employing FIPS 140-3 validated cryptographic hash algorithms to protect the confidentiality of SSH server connections.
-    path: /etc/crypto-policies/back-ends/opensshserver.config
-    exists: true
-    contents:
-    {{ range .Vars.rhel9stig_sshd_config.ciphers }}
-    - '/^Ciphers .*{{ . }}/'
-    {{ end }}
+    exec: |
+      awk -v allowed="{{ range .Vars.rhel9stig_sshd_config.ciphers }}{{ . }} {{ end }}" 'BEGIN { split(allowed, a, " "); for (i in a) ok[a[i]] = 1 } { line = $0; sub(/^[[:space:]]+/, "", line); k = line; sub(/[[:space:]=].*/, "", k) } line !~ /^#/ && tolower(k) == "ciphers" { v = line; sub(/^[^[:space:]=]+[[:space:]]*=?[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v); n++; if (v == "") bad = bad " (empty)"; c = split(v, l, ","); for (i = 1; i <= c; i++) if (!(l[i] in ok)) bad = bad " " l[i] } END { if (n == 0) print "Ciphers missing"; else if (bad != "") print "Ciphers not approved:" bad; else print "Ciphers approved only" }' /etc/crypto-policies/back-ends/opensshserver.config
+    exit-status: 0
+    stdout:
+    - '/^Ciphers approved only$/'
     meta:
       Cat: 1
       CCI:

@@ -4,13 +4,13 @@
 command:
   boot_nodev:
     title: RHEL-09-231095 | RHEL 9 must mount /boot with the nodev option.
-    exec: mount | grep '/boot' | grep nodev
+    exec: mount | grep '\s/boot\s'
     exit-status:
       or:
       - 0
       - 1
     stdout:
-    - '/.*boot type.*nodev.*/'
+    - '/ on /boot type .*[(,]nodev[,)]/'
     meta:
       Cat: 2
       CCI: CCI-001764

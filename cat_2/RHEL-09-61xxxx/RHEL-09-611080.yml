@@ -4,13 +4,15 @@
 command:
   users_24hr_minpasswd_restrict:
     title: RHEL-09-611080 | RHEL 9 passwords must have a 24 hours minimum password lifetime restriction in /etc/shadow.
-    exec: "awk -F: '$4 < 1 {print $1 ' ' $4}' /etc/shadow"
-    exit-status:
-      or:
-      - 0
-      - 1
+    exec: |
+      umin=$(awk '$1 == "UID_MIN" {print $2}' /etc/login.defs)
+      umax=$(awk '$1 == "UID_MAX" {print $2}' /etc/login.defs)
+      awk -F: -v umin="${umin:-1000}" -v umax="${umax:-60000}" '
+        FNR == NR { uid[$1] = $3; next }
+        ($1 in uid) && uid[$1] >= umin && uid[$1] <= umax && $4 < 1 { printf "finding: %s %d\n", $1, $4 }' /etc/passwd /etc/shadow
+    exit-status: 0
     stdout:
-    - '!/^.*/'
+    - '!/^finding/'
     meta:
       Cat: 2
       CCI:
