@@ -261,6 +261,13 @@ unchanged at 445, and no severity changed, so nothing moved between `cat_` direc
   now runs the check text's `find /lib /lib64 /usr/lib /usr/lib64 -type f -name '*.so*' -perm /022`:
   a writable shared library still fails, and other files no longer do
 
+- **RHEL-09-611010 read the PAM files instead of the setting the check text names.** It looked for
+  `retry=` on the `pam_pwquality` lines of `system-auth` and `password-auth`, so a host with `retry
+  = 3` in `/etc/security/pwquality.conf` and no PAM argument failed, and one with only a PAM
+  argument passed. It now reads `pwquality.conf.d/*.conf` and then `pwquality.conf` in the order
+  libpwquality does and passes only when the value that wins is 1 to 3. In a container, missing, 0
+  and 5 fail; 3, 2 and a drop-in-only 2 pass; and a main-file 5 overrides a drop-in 2 and fails
+
 ## RHEL9 STIG v2.9.0 - 2026 October - Benchmark version string moved to the dotted form
 
 - **`run_audit.sh` now runs [syver](https://github.com/krameff/syver), replacing goss.** Syver is the
