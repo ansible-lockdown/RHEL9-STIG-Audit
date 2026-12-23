@@ -4,13 +4,10 @@
 command:
    nodupes_gid:
     title: RHEL-09-411110 | RHEL 9 groups must have unique Group ID (GID).
-    exec: "cut -d : -f 3 /etc/group | uniq -d"
-    exit-status:
-      or:
-      - 0
-      - 1
+    exec: "cut -d : -f 3 /etc/group | sort -n | uniq -d"
+    exit-status: 0
     stdout:
-    - '!/^.*/'
+    - '!/./'
     meta:
       Cat: 2
       CCI:

@@ -1,14 +1,14 @@
 ---
 
 {{ if .Vars.rhel_09_611090 }}
-file:
+command:
   pwquality_minlen:
     title: RHEL-09-611090 | RHEL 9 passwords must be created with a minimum of 15 characters.
-    exists: true
-    path: /etc/security/pwquality.conf
-    contents:
-    - '/^minlen\s*=\s*(1[5-6]|[2-3][0-9])/'
-    - '!/^minlen\s*=\s*([0-9]|1[0-4])$/'
+    exec: |
+      cat /etc/security/pwquality.conf.d/*.conf /etc/security/pwquality.conf 2>/dev/null | awk '{ sub(/#.*/, ""); sub(/^[[:space:]]+/, ""); k = $0; sub(/[[:space:]=].*/, "", k) } tolower(k) == "minlen" { v = $0; sub(/^[^[:space:]=]+[[:space:]]*=?[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v); n++ } END { if (n == 0) print "minlen missing"; else if (v ~ /^[-+]?[0-9]+$/ && v + 0 >= 15) print "minlen compliant"; else print "minlen not compliant: " v }'
+    exit-status: 0
+    stdout:
+    - '/^minlen compliant$/'
     meta:
       Cat: 2
       CCI:

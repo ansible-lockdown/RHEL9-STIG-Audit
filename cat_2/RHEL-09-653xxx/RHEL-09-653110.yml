@@ -4,13 +4,13 @@
 command:
   audit_rules_perms:
     title: RHEL-09-653110 | RHEL 9 must allow only the information system security manager (ISSM) (or individuals or roles appointed by the ISSM) to select which auditable events are to be audited.
-    exec: find /etc/audit/rules.d/ /etc/audit/audit.rules /etc/audit/auditd.conf -type f -exec stat -c '%a' {} \;
+    exec: find /etc/audit/rules.d/ -type f -name "*.rules" -perm /7177 -exec stat -c "%a %n" {} \; ; find /etc/audit/audit.rules /etc/audit/auditd.conf -perm /7177 -exec stat -c "%a %n" {} \;
     exit-status:
       or:
       - 0
       - 1
     stdout:
-    - '/[4,6]00/'
+    - '!/./'
     meta:
       Cat: 2
       CCI:
