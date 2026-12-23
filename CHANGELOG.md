@@ -284,6 +284,13 @@
   now runs the check text's `find /lib /lib64 /usr/lib /usr/lib64 -type f -name '*.so*' -perm /022`:
   a writable shared library still fails, and other files no longer do
 
+- **RHEL-09-611010 read the PAM files instead of the setting the check text names.** It looked for
+  `retry=` on the `pam_pwquality` lines of `system-auth` and `password-auth`, so a host with `retry
+  = 3` in `/etc/security/pwquality.conf` and no PAM argument failed, and one with only a PAM
+  argument passed. It now reads `pwquality.conf.d/*.conf` and then `pwquality.conf` in the order
+  libpwquality does and passes only when the value that wins is 1 to 3. In a container, missing, 0
+  and 5 fail; 3, 2 and a drop-in-only 2 pass; and a main-file 5 overrides a drop-in 2 and fails
+
 ## Based on STIG V2R9 - 2026 benchmark_v2r9 cycle
 
 RHEL-09-211045 (addresses #38; thank you @mbc3): restored the `.conf`-only drop-in glob on this branch and rewrote the exec so grep's exit code no longer decides the verdict. The v2r8 variant of the #30 fix greps /etc/systemd/system.conf.d/* (all filenames, correct there because the v2r8 remediation drop-in carries no extension) and reached this branch through the latest -> benchmark_v2r9 merge, silently reverting the V2R9 `.conf` strictness. The check now greps /etc/systemd/system.conf plus system.conf.d/*.conf with `grep -hs ... || true`: -h stops grep prefixing filenames (which would break the ^-anchored stdout matchers), -s replaces the 2>/dev/null redirect so the useless cat could go, and `|| true` pins exit-status to 0 so a missing setting yields one stdout failure instead of an exit-status failure plus a matcher failure. Both matchers now tolerate optional whitespace around the key and the =, and the negative matcher was confirmed complete against systemd-system.conf(5) (the only non-none values are reboot-force, poweroff-force, reboot-immediate and poweroff-immediate). A suffixless drop-in is no longer accepted: systemd reads only *.conf files under system.conf.d/ (conf_files_list_dropins passes a ".conf" suffix), so such a file never takes effect, and the V2R9 remediation role writes 55-CtrlAltDel-BurstAction.conf.
