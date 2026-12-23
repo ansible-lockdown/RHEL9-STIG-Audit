@@ -269,6 +269,21 @@
 - **`rhel9stig_aide_cron_file`, `rhel9stig_aide_cron` and `rhel9stig_postfix_client_conf` are
   removed.** No test reads them now that RHEL-09-651015 and RHEL-09-252050 follow the check text
 
+- **RHEL-09-271075 could never pass.** Its section pattern `^\/[org\/gnome\/desktop\/screensaver\]`
+  opened a character class it never closed, so syver rejected the test with a regex error. It now
+  matches the `[org/gnome/desktop/screensaver]` section and accepts a `lock-delay` of `uint32` 0 to
+  5, since the check text fails only a value above 5 or a missing one
+
+- **The GUI keyfile tests failed a compliant `key = value` line.** RHEL-09-271010, RHEL-09-271030,
+  RHEL-09-271065 and RHEL-09-271075 required `key=value` with no spaces, but dconf reads both forms
+  and the role writes some keys with spaces. They now accept spaces around `=`. In a container,
+  spaced and unspaced compliant keyfiles pass and non-compliant values still fail
+
+- **RHEL-09-232020 failed hosts on files the check text does not cover.** It followed links and
+  checked every file for group or other write, so a writable text file under `/usr/lib` failed. It
+  now runs the check text's `find /lib /lib64 /usr/lib /usr/lib64 -type f -name '*.so*' -perm /022`:
+  a writable shared library still fails, and other files no longer do
+
 ## Based on STIG V2R9 - 2026 benchmark_v2r9 cycle
 
 RHEL-09-211045 (addresses #38; thank you @mbc3): restored the `.conf`-only drop-in glob on this branch and rewrote the exec so grep's exit code no longer decides the verdict. The v2r8 variant of the #30 fix greps /etc/systemd/system.conf.d/* (all filenames, correct there because the v2r8 remediation drop-in carries no extension) and reached this branch through the latest -> benchmark_v2r9 merge, silently reverting the V2R9 `.conf` strictness. The check now greps /etc/systemd/system.conf plus system.conf.d/*.conf with `grep -hs ... || true`: -h stops grep prefixing filenames (which would break the ^-anchored stdout matchers), -s replaces the 2>/dev/null redirect so the useless cat could go, and `|| true` pins exit-status to 0 so a missing setting yields one stdout failure instead of an exit-status failure plus a matcher failure. Both matchers now tolerate optional whitespace around the key and the =, and the negative matcher was confirmed complete against systemd-system.conf(5) (the only non-none values are reboot-force, poweroff-force, reboot-immediate and poweroff-immediate). A suffixless drop-in is no longer accepted: systemd reads only *.conf files under system.conf.d/ (conf_files_list_dropins passes a ".conf" suffix), so such a file never takes effect, and the V2R9 remediation role writes 55-CtrlAltDel-BurstAction.conf.
