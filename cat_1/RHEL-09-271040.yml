@@ -2,14 +2,14 @@
 
 {{ if .Vars.rhel_09_271040 }}
   {{ if .Vars.rhel9stig_gui }}
-file:
+command:
   autologon_graphic_interface:
     title: RHEL-09-271040 | RHEL 9 must not allow unattended or automatic logon via the graphical user interface.
-    exists: true
-    path: /etc/gdm/custom.conf
-    contents:
-    - '/AutomaticLoginEnable\s*=\s*false/'
-    - '!/AutomaticLoginEnable\s*=\s*(?!false).*/'
+    exec: grep -i automaticlogin /etc/gdm/custom.conf | awk -F= 'tolower($1) ~ /^[[:space:]]*automaticloginenable[[:space:]]*$/ { v = $2; gsub(/[[:space:]]/, "", v); if (v == "false") print "AutomaticLoginEnable_ok"; else print "AutomaticLoginEnable_bad " v }'
+    exit-status: 0
+    stdout:
+    - '/AutomaticLoginEnable_ok/'
+    - '!/AutomaticLoginEnable_bad/'
     meta:
       Cat: 1
       CCI: CCI-000366

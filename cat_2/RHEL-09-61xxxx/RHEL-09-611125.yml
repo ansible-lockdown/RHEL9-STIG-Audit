@@ -1,14 +1,14 @@
 ---
 
 {{ if .Vars.rhel_09_611125 }}
-file:
+command:
   pwquality_maxrepeat:
     title: RHEL-09-611125 | RHEL 9 must require the maximum number of repeating characters be limited to three when passwords are changed.
-    exists: true
-    path: /etc/security/pwquality.conf
-    contents:
-    - '/^maxrepeat\s*=\s*[1-4]$/'
-    - '!/^maxrepeat\s*=\s*(0|[5-9])\d*/'
+    exec: |
+      cat /etc/security/pwquality.conf.d/*.conf /etc/security/pwquality.conf 2>/dev/null | awk '{ sub(/#.*/, ""); sub(/^[[:space:]]+/, ""); k = $0; sub(/[[:space:]=].*/, "", k) } tolower(k) == "maxrepeat" { v = $0; sub(/^[^[:space:]=]+[[:space:]]*=?[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v); n++ } END { if (n == 0) print "maxrepeat missing"; else if (v ~ /^[-+]?[0-9]+$/ && v + 0 >= 1 && v + 0 <= 3) print "maxrepeat compliant"; else print "maxrepeat not compliant: " v }'
+    exit-status: 0
+    stdout:
+    - '/^maxrepeat compliant$/'
     meta:
       Cat: 2
       CCI:

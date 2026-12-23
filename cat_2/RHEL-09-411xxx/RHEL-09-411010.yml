@@ -1,13 +1,20 @@
 ---
 
 {{ if .Vars.rhel_09_411010 }}
-file:
+command:
   pass_max_days_login:
     title: RHEL-09-411010 | RHEL 9 user account passwords for new users or password changes must have a 180-day maximum password lifetime restriction in /etc/login.defs.
-    path: /etc/login.defs
-    exists: true
-    contents:
-    - '/^PASS_MAX_DAYS\s*([1-9]|[0-5][0-9]|60)/'
+    exec: |
+      awk '$1 == "PASS_MAX_DAYS" { v = $2; set = 1 }
+        END {
+          if (!set) print "finding: PASS_MAX_DAYS not set"
+          else if (v !~ /^[0-9]+$/ || v + 0 < 1 || v + 0 > 180) print "finding: PASS_MAX_DAYS " v
+          else print "compliant: PASS_MAX_DAYS " v
+        }' /etc/login.defs
+    exit-status: 0
+    stdout:
+    - '/^compliant: PASS_MAX_DAYS/'
+    - '!/^finding/'
     meta:
       Cat: 2
       CCI:

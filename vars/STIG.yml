@@ -577,9 +577,6 @@ rhel9stig_dns_servers:
 - 8.8.8.8
 - 8.8.4.4
 
-# Mail
-rhel9stig_postfix_client_conf: permit_mynetworks,reject
-
 ## SSHD
 rhel9stig_sshd_config_file: /etc/ssh/sshd_config
 rhel9stig_ssh_required: true
@@ -652,13 +649,6 @@ rhel9stig_smartcard_reader: false
 
 ### Aide
 rhel9stig_use_aide: true
-rhel9stig_aide_cron_file: /etc/cron.daily/aide  # NOTE the path may change if not running daily
-rhel9stig_aide_cron:
-  day: '*'
-  hour: '4'
-  minute: '30'
-  job: '/usr/sbin/aide --check | /bin/mail -s "$HOSTNAME - Daily aide integrity check run" root@sysname.mil'
-  name: 'Aide Job runs Daily at 0430'
 
 ### Rsyslog
 # Set the following to true if the server accepts incoming syslog data using rsyslog

@@ -4,13 +4,10 @@
 command:
   root_only_0:
     title: RHEL-09-411100 | The root account must be the only account having unrestricted access to RHEL 9 system.
-    exit-status:
-      or:
-      - 0
-      - 1
-    exec: "awk -F: '$3 == 0 {print $1}' /etc/passwd | grep -wv root"
+    exit-status: 0
+    exec: "awk -F: '$3 == 0 && $1 != \"root\" {print $1}' /etc/passwd"
     stdout:
-    - '!/.*/'
+    - '!/./'
     meta:
       Cat: 1
       CCI: CCI-000366

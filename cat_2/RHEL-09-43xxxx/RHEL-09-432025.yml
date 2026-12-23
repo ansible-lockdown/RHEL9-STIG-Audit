@@ -4,14 +4,14 @@
 command:
   sudo_password_reauth_escalate:
     title: RHEL-09-432025 | RHEL 9 must require users to reauthenticate for privilege escalation.
-    exec: grep -i '!authenticate' /etc/sudoers /etc/sudoers.d/*
-    exit-status:
-      or:
-      - 0
-      - 1
-      - 2
+    exec: |
+      grep -irsH '!authenticate' /etc/sudoers /etc/sudoers.d/ | awk '
+        { f = $0; sub(/:.*/, "", f); line = substr($0, length(f) + 2) }
+        line ~ /^[[:space:]]*#/ { next }
+        { print "finding: " f ": " line }'
+    exit-status: 0
     stdout:
-    - '!/^.*:Defaults !authenticate/'
+    - '!/^finding/'
     meta:
       Cat: 2
       CCI:

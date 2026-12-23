@@ -1,13 +1,22 @@
 ---
 
 {{ if .Vars.rhel_09_611135 }}
-file:
+command:
   libcrypt_sha512:
     title: RHEL-09-611135 | RHEL 9 must be configured so that user and group account administration utilities are configured to store only encrypted representations of passwords.
-    exists: true
-    path: /etc/libuser.conf
-    contents:
-    - '/^crypt_style\s*=\s*sha512/'
+    exec: |
+      if ! rpm -q libuser >/dev/null 2>&1; then echo "compliant: libuser not installed, not applicable"; exit 0; fi
+      if [ ! -f /etc/libuser.conf ]; then echo "finding: /etc/libuser.conf missing"; exit 0; fi
+      awk '/^[[:space:]]*\[/ { sec = $0; gsub(/[[:space:]]/, "", sec); next }
+        sec == "[defaults]" && /^[[:space:]]*crypt_style[[:space:]]*=/ {
+          v = $0; sub(/^[^=]*=[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v); n++
+          if (tolower(v) != "sha512") { print "finding: crypt_style = " v " in [defaults]"; bad++ }
+        }
+        END { if (!n) print "finding: crypt_style not set in [defaults]"; else if (!bad) print "compliant: crypt_style = sha512 in [defaults]" }' /etc/libuser.conf
+    exit-status: 0
+    stdout:
+    - '/^compliant/'
+    - '!/^finding/'
     meta:
       Cat: 2
       CCI:

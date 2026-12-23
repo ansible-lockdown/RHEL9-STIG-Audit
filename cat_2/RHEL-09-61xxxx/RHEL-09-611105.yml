@@ -1,14 +1,14 @@
 ---
 
 {{ if .Vars.rhel_09_611105 }}
-file:
+command:
   pwquality_dictcheck:
     title: RHEL-09-611105 | RHEL 9 must prevent the use of dictionary words for passwords.
-    exists: true
-    path: /etc/security/pwquality.conf
-    contents:
-    - '/^dictcheck\s*=\s*1/'
-    - '!/^dictcheck\s*=\s*0/'
+    exec: |
+      cat /etc/security/pwquality.conf.d/*.conf /etc/security/pwquality.conf 2>/dev/null | awk '{ sub(/#.*/, ""); sub(/^[[:space:]]+/, ""); k = $0; sub(/[[:space:]=].*/, "", k) } tolower(k) == "dictcheck" { v = $0; sub(/^[^[:space:]=]+[[:space:]]*=?[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v); n++ } END { if (n == 0) print "dictcheck missing"; else if (v ~ /^[-+]?[0-9]+$/ && v + 0 != 0) print "dictcheck compliant"; else print "dictcheck not compliant: " v }'
+    exit-status: 0
+    stdout:
+    - '/^dictcheck compliant$/'
     meta:
       Cat: 2
       CCI:

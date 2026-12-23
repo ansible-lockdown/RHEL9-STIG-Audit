@@ -3,7 +3,7 @@
 {{ if .Vars.rhel9stig_gui }}
   {{ if .Vars.rhel_09_271011 }}
 command:
-  dnf_check_updates:
+  gui_banner_message_text:
     title: RHEL-09-271011 | RHEL 9 must display the Standard Mandatory DoW Notice and Consent Banner before granting local or remote access to the system via a graphical user logon.
     exec: gsettings get org.gnome.login-screen banner-message-text
     exit-status:
@@ -11,7 +11,6 @@ command:
       - 0
       - 1
     stdout:
-    - '/^banner-message-text=/'
     {{ range .Vars.rhel9stig_logon_banner }}
     - {{ . }}
     {{ end }}

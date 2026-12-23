@@ -1,14 +1,14 @@
 ---
 
 {{ if .Vars.rhel_09_611070 }}
-file:
+command:
   pwquality_dcredit:
     title: RHEL-09-611070 | RHEL 9 must enforce password complexity by requiring that at least one numeric character be used.
-    exists: true
-    path: /etc/security/pwquality.conf
-    contents:
-    - '/^dcredit\s*=\s*-1/'
-    - '!/^dcredit\s*=\s*\d/'
+    exec: |
+      cat /etc/security/pwquality.conf.d/*.conf /etc/security/pwquality.conf 2>/dev/null | awk '{ sub(/#.*/, ""); sub(/^[[:space:]]+/, ""); k = $0; sub(/[[:space:]=].*/, "", k) } tolower(k) == "dcredit" { v = $0; sub(/^[^[:space:]=]+[[:space:]]*=?[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v); n++ } END { if (n == 0) print "dcredit missing"; else if (v ~ /^[-+]?[0-9]+$/ && v + 0 < 0) print "dcredit compliant"; else print "dcredit not compliant: " v }'
+    exit-status: 0
+    stdout:
+    - '/^dcredit compliant$/'
     meta:
       Cat: 2
       CCI:

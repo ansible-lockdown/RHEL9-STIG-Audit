@@ -23,6 +23,7 @@ command:
       Rule_ID: SV-258027r1045106_rule
       STIG_ID: RHEL-09-271085
       Vul_ID: V-258027
+file:
   gui_screensaver_no_pic_lock:
     title: RHEL-09-271085 | RHEL 9 must conceal, via the session lock, information previously visible on the display with a publicly viewable image.
     path: /etc/dconf/db/{{ .Vars.rhel9stig_dconf_db }}/locks/00-security-settings-lock

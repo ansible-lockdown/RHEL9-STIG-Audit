@@ -4,12 +4,10 @@
 command:
   lib_dirs_root_group:
     title: RHEL-09-232215 | RHEL 9 library directories must be group-owned by root or a system account.
-    exec: stat -c "%G" /lib /lib64 /usr/lib /usr/lib64 | uniq | tr -d '\n'
+    exec: find /lib /lib64 /usr/lib /usr/lib64 ! -group root -type d -gid +999 -exec stat -c "%G %n" {} \;
     exit-status: 0
     stdout:
-      or:
-      - 'root'
-      - 'tty'
+    - '!/./'
     meta:
       Cat: 2
       CCI: CCI-001499

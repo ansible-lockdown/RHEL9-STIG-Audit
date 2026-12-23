@@ -1,13 +1,19 @@
 ---
 
 {{ if .Vars.rhel_09_651015 }}
-file:
+command:
   aide_cron:
     title: RHEL-09-651015 | RHEL 9 must routinely check the baseline configuration for unauthorized changes and notify the system administrator when anomalies in the operation of any security functions are discovered.
-    path: {{ .Vars.rhel9stig_aide_cron_file }}
-    exists: true
-    contents:
-    - '{{ .Vars.rhel9stig_aide_cron.minute }} {{ .Vars.rhel9stig_aide_cron.hour }} * * {{ .Vars.rhel9stig_aide_cron.day }} root {{ .Vars.rhel9stig_aide_cron.job }}'
+    exec: |
+      [ -x /usr/sbin/aide ] || echo "aide_not_installed"
+      for f in /etc/cron.hourly/* /etc/cron.daily/* /etc/cron.weekly/* /etc/cron.monthly/*; do
+        [ -f "$f" ] && [ -x "$f" ] && grep -Eq '^[[:space:]]*([^#[:space:]0-9*@].*)?aide' "$f" && echo "aide_scheduled_script $f"
+      done
+      grep -HEs '^[[:space:]]*(@[a-z]+|[0-9*]).*aide' /etc/crontab /etc/cron.d/* /var/spool/cron/root | sed 's/^/aide_scheduled_crontab /'
+    exit-status: 0
+    stdout:
+    - '/aide_scheduled/'
+    - '!/aide_not_installed/'
     meta:
       Cat: 2
       CCI:
