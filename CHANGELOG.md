@@ -246,6 +246,21 @@ unchanged at 445, and no severity changed, so nothing moved between `cat_` direc
 - **`rhel9stig_aide_cron_file`, `rhel9stig_aide_cron` and `rhel9stig_postfix_client_conf` are
   removed.** No test reads them now that RHEL-09-651015 and RHEL-09-252050 follow the check text
 
+- **RHEL-09-271075 could never pass.** Its section pattern `^\/[org\/gnome\/desktop\/screensaver\]`
+  opened a character class it never closed, so syver rejected the test with a regex error. It now
+  matches the `[org/gnome/desktop/screensaver]` section and accepts a `lock-delay` of `uint32` 0 to
+  5, since the check text fails only a value above 5 or a missing one
+
+- **The GUI keyfile tests failed a compliant `key = value` line.** RHEL-09-271010, RHEL-09-271030,
+  RHEL-09-271065 and RHEL-09-271075 required `key=value` with no spaces, but dconf reads both forms
+  and the role writes some keys with spaces. They now accept spaces around `=`. In a container,
+  spaced and unspaced compliant keyfiles pass and non-compliant values still fail
+
+- **RHEL-09-232020 failed hosts on files the check text does not cover.** It followed links and
+  checked every file for group or other write, so a writable text file under `/usr/lib` failed. It
+  now runs the check text's `find /lib /lib64 /usr/lib /usr/lib64 -type f -name '*.so*' -perm /022`:
+  a writable shared library still fails, and other files no longer do
+
 ## RHEL9 STIG v2.9.0 - 2026 October - Benchmark version string moved to the dotted form
 
 - **`run_audit.sh` now runs [syver](https://github.com/krameff/syver), replacing goss.** Syver is the

@@ -8,7 +8,7 @@ file:
     exists: true
     contents:
     - '/^\[org/gnome/login-screen\]/'
-    - '/^banner-message-enable=true/'
+    - '/^banner-message-enable\s*=\s*true\s*$/'
     meta:
       Cat: 2
       CCI:
