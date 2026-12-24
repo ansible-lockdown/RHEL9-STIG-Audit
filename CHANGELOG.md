@@ -291,6 +291,12 @@
   libpwquality does and passes only when the value that wins is 1 to 3. In a container, missing, 0
   and 5 fail; 3, 2 and a drop-in-only 2 pass; and a main-file 5 overrides a drop-in 2 and fails
 
+- **RHEL-09-411015 and RHEL-09-611080 skipped root.** Both tests looked only at accounts with a UID
+  at or above `UID_MIN`, so root with a maximum password age of 99999 days or a minimum of 0 passed,
+  while SCC fails both controls on root. Both now include root. In a container, root at 0 and 99999
+  days now fails both tests, a compliant root passes, and a non-compliant interactive account still
+  fails
+
 ## Based on STIG V2R9 - 2026 benchmark_v2r9 cycle
 
 RHEL-09-211045 (addresses #38; thank you @mbc3): restored the `.conf`-only drop-in glob on this branch and rewrote the exec so grep's exit code no longer decides the verdict. The v2r8 variant of the #30 fix greps /etc/systemd/system.conf.d/* (all filenames, correct there because the v2r8 remediation drop-in carries no extension) and reached this branch through the latest -> benchmark_v2r9 merge, silently reverting the V2R9 `.conf` strictness. The check now greps /etc/systemd/system.conf plus system.conf.d/*.conf with `grep -hs ... || true`: -h stops grep prefixing filenames (which would break the ^-anchored stdout matchers), -s replaces the 2>/dev/null redirect so the useless cat could go, and `|| true` pins exit-status to 0 so a missing setting yields one stdout failure instead of an exit-status failure plus a matcher failure. Both matchers now tolerate optional whitespace around the key and the =, and the negative matcher was confirmed complete against systemd-system.conf(5) (the only non-none values are reboot-force, poweroff-force, reboot-immediate and poweroff-immediate). A suffixless drop-in is no longer accepted: systemd reads only *.conf files under system.conf.d/ (conf_files_list_dropins passes a ".conf" suffix), so such a file never takes effect, and the V2R9 remediation role writes 55-CtrlAltDel-BurstAction.conf.
