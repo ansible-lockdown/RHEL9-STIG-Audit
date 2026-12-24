@@ -268,6 +268,12 @@ unchanged at 445, and no severity changed, so nothing moved between `cat_` direc
   libpwquality does and passes only when the value that wins is 1 to 3. In a container, missing, 0
   and 5 fail; 3, 2 and a drop-in-only 2 pass; and a main-file 5 overrides a drop-in 2 and fails
 
+- **RHEL-09-411015 and RHEL-09-611080 skipped root.** Both tests looked only at accounts with a UID
+  at or above `UID_MIN`, so root with a maximum password age of 99999 days or a minimum of 0 passed,
+  while SCC fails both controls on root. Both now include root. In a container, root at 0 and 99999
+  days now fails both tests, a compliant root passes, and a non-compliant interactive account still
+  fails
+
 ## RHEL9 STIG v2.9.0 - 2026 October - Benchmark version string moved to the dotted form
 
 - **`run_audit.sh` now runs [syver](https://github.com/krameff/syver), replacing goss.** Syver is the
