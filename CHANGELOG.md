@@ -297,6 +297,13 @@
   days now fails both tests, a compliant root passes, and a non-compliant interactive account still
   fails
 
+- **RHEL-09-671020 failed every host without libreswan, and missed an include in `/etc/ipsec.d`.** The
+  check text makes the control not applicable when the IPsec service is not installed, and greps
+  both `/etc/ipsec.conf` and `/etc/ipsec.d/*.conf`. The test required `/etc/ipsec.conf` to exist
+  and read only that file. It now passes when libreswan is not installed or when either location
+  includes `/etc/crypto-policies/back-ends/libreswan.config`, and still fails when libreswan is
+  installed without the include
+
 ## Based on STIG V2R9 - 2026 benchmark_v2r9 cycle
 
 RHEL-09-211045 (addresses #38; thank you @mbc3): restored the `.conf`-only drop-in glob on this branch and rewrote the exec so grep's exit code no longer decides the verdict. The v2r8 variant of the #30 fix greps /etc/systemd/system.conf.d/* (all filenames, correct there because the v2r8 remediation drop-in carries no extension) and reached this branch through the latest -> benchmark_v2r9 merge, silently reverting the V2R9 `.conf` strictness. The check now greps /etc/systemd/system.conf plus system.conf.d/*.conf with `grep -hs ... || true`: -h stops grep prefixing filenames (which would break the ^-anchored stdout matchers), -s replaces the 2>/dev/null redirect so the useless cat could go, and `|| true` pins exit-status to 0 so a missing setting yields one stdout failure instead of an exit-status failure plus a matcher failure. Both matchers now tolerate optional whitespace around the key and the =, and the negative matcher was confirmed complete against systemd-system.conf(5) (the only non-none values are reboot-force, poweroff-force, reboot-immediate and poweroff-immediate). A suffixless drop-in is no longer accepted: systemd reads only *.conf files under system.conf.d/ (conf_files_list_dropins passes a ".conf" suffix), so such a file never takes effect, and the V2R9 remediation role writes 55-CtrlAltDel-BurstAction.conf.
