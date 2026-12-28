@@ -1,13 +1,14 @@
 ---
 
 {{ if .Vars.rhel_09_671020 }}
-file:
+command:
   ipsec_libreswan:
     title: RHEL-09-671020 | RHEL 9 IP tunnels must use FIPS 140-3 approved cryptographic algorithms.
-    exists: true
-    path: /etc/ipsec.conf
-    contents:
-    - '/^include /etc/crypto-policies/back-ends/libreswan.config/'
+    exec: if ! rpm -q libreswan >/dev/null 2>&1; then echo "OK - libreswan not installed"; elif grep -qsE '^[[:blank:]]*include[[:blank:]]+/etc/crypto-policies/back-ends/libreswan.config' /etc/ipsec.conf /etc/ipsec.d/*.conf; then echo "OK - IPsec includes the crypto policy"; else echo "Fail - IPsec does not include the crypto policy"; fi
+    exit-status: 0
+    stdout:
+    - '/^OK - /'
+    - '!/^Fail/'
     meta:
       Cat: 1
       CCI:

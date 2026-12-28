@@ -274,6 +274,13 @@ unchanged at 445, and no severity changed, so nothing moved between `cat_` direc
   days now fails both tests, a compliant root passes, and a non-compliant interactive account still
   fails
 
+- **RHEL-09-671020 failed every host without libreswan, and missed an include in `/etc/ipsec.d`.** The
+  check text makes the control not applicable when the IPsec service is not installed, and greps
+  both `/etc/ipsec.conf` and `/etc/ipsec.d/*.conf`. The test required `/etc/ipsec.conf` to exist
+  and read only that file. It now passes when libreswan is not installed or when either location
+  includes `/etc/crypto-policies/back-ends/libreswan.config`, and still fails when libreswan is
+  installed without the include
+
 ## RHEL9 STIG v2.9.0 - 2026 October - Benchmark version string moved to the dotted form
 
 - **`run_audit.sh` now runs [syver](https://github.com/krameff/syver), replacing goss.** Syver is the
